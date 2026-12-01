@@ -133,7 +133,7 @@ public class HorrorRenderer implements GLSurfaceView.Renderer {
     private void updateEvents() {
         long now = System.currentTimeMillis();
         if (activeEvent == 1) {
-            float toX = 0f-px, toZ = 4.8f-pz;
+            float toX = 0f-px, toZ = -4.8f-pz;
             float len = (float)Math.sqrt(toX*toX+toZ*toZ);
             float fx = (float)Math.sin(Math.toRadians(yaw)), fz = (float)-Math.cos(Math.toRadians(yaw));
             float facing = len > 0 ? (fx*toX+fz*toZ)/len : 1f;
