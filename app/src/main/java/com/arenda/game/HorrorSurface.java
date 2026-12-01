@@ -19,6 +19,8 @@ public class HorrorSurface extends GLSurfaceView {
     }
 
     public void toggleFlashlight() { renderer.flashlight = !renderer.flashlight; }
+    public void interact() { renderer.interact(); }
+    public String getEventMessage() { return renderer.getEventMessage(); }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
         int action = e.getActionMasked();
@@ -38,8 +40,7 @@ public class HorrorSurface extends GLSurfaceView {
                 int pid = e.getPointerId(i);
                 float px = e.getX(i), py = e.getY(i);
                 if (pid == leftPointer) {
-                    float dx = (px - leftX) / 95f;
-                    float dy = (py - leftY) / 95f;
+                    float dx = (px - leftX) / 95f, dy = (py - leftY) / 95f;
                     float len = (float)Math.sqrt(dx*dx + dy*dy);
                     if (len > 1) { dx /= len; dy /= len; }
                     moveX = dx; moveY = dy;
