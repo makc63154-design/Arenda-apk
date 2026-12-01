@@ -23,7 +23,8 @@ public class HorrorRenderer implements GLSurfaceView.Renderer {
     private int activeEvent = 0;
     private boolean tvOn = true, lightsOn = true, doorOpen = false;
     private long eventEndsAt = 0;
-    private float staticFlicker = 0f;\n    private long nextFootstepAt = 0;
+    private float staticFlicker = 0f;
+    private long nextFootstepAt = 0;
 
     private static final String VERT =
         "uniform mat4 uMVP; attribute vec3 aPosition; void main(){ gl_Position=uMVP*vec4(aPosition,1.0); }";
