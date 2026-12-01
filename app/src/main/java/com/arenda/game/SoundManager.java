@@ -19,6 +19,8 @@ public final class SoundManager {
     public static void playDoorClose() { playTone("close"); }
     public static void playStatic() { playTone("static"); }
     public static void playSwitch() { playTone("switch"); }
+    public static void playScare() { playTone("scare"); }
+    public static void playMonsterSteps() { playTone("monster"); }
 
     private static void playTone(final String kind) {
         Thread thread = new Thread(() -> {
@@ -51,7 +53,7 @@ public final class SoundManager {
     private static short[] make(String kind) {
         int duration = kind.equals("static") ? 3200 :
             kind.equals("open") ? 1150 : kind.equals("knock") ? 1050 :
-            kind.equals("step") ? 190 : kind.equals("close") ? 420 : 260;
+            kind.equals("step") ? 190 : kind.equals("close") ? 420 : kind.equals("scare") ? 850 : kind.equals("monster") ? 700 : 260;
         int count = RATE * duration / 1000;
         short[] out = new short[count];
         for (int i = 0; i < count; i++) {
@@ -70,6 +72,14 @@ public final class SoundManager {
                     + (RANDOM.nextDouble() * 2 - 1) * 0.13) * env;
             } else if (kind.equals("close")) {
                 v = impact(t, 0.12) * 1.2;
+            } else if (kind.equals("scare")) {
+                double sweep = 520 + 1500 * Math.min(1, t / 0.85);
+                v = Math.sin(2 * Math.PI * sweep * t) * 0.48 * Math.exp(-t * 1.2)
+                    + (RANDOM.nextDouble() * 2 - 1) * 0.18 * Math.exp(-t * 2.0);
+            } else if (kind.equals("monster")) {
+                double pulse = Math.sin(2 * Math.PI * 48 * t) > 0 ? 1 : 0.25;
+                v = (Math.sin(2 * Math.PI * 62 * t) * 0.35
+                    + (RANDOM.nextDouble() * 2 - 1) * 0.18) * pulse;
             } else if (kind.equals("switch")) {
                 v = impact(t, 0.025) * 0.42 + Math.sin(2 * Math.PI * 1450 * t) * Math.exp(-t * 35) * 0.12;
             }
