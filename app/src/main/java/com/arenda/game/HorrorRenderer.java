@@ -23,7 +23,7 @@ public class HorrorRenderer implements GLSurfaceView.Renderer {
     private int activeEvent = 0;
     private boolean tvOn = true, lightsOn = true, doorOpen = false;
     private long eventEndsAt = 0;
-    private float staticFlicker = 0f;
+    private float staticFlicker = 0f;\n    private long nextFootstepAt = 0;
 
     private static final String VERT =
         "uniform mat4 uMVP; attribute vec3 aPosition; void main(){ gl_Position=uMVP*vec4(aPosition,1.0); }";
@@ -143,20 +143,20 @@ public class HorrorRenderer implements GLSurfaceView.Renderer {
         if (activeEvent == 0 && now >= nextEventAt) {
             activeEvent = 1 + random.nextInt(4);
             eventEndsAt = now + 18000;
-            if (activeEvent == 1) eventMessage = "СТУК В ОКНО! Отвернитесь от окна.";
-            if (activeEvent == 2) eventMessage = "БЕЛЫЙ ШУМ! Выключите телевизор кнопкой ДЕЙСТВИЕ.";
+            if (activeEvent == 1) { eventMessage = "СТУК В ОКНО! Отвернитесь от окна."; SoundManager.playKnock(); }
+            if (activeEvent == 2) { eventMessage = "БЕЛЫЙ ШУМ! Выключите телевизор кнопкой ДЕЙСТВИЕ."; SoundManager.playStatic(); }
             if (activeEvent == 3) { lightsOn = false; eventMessage = "СВЕТ ПОГАС! Найдите щиток и нажмите ДЕЙСТВИЕ рядом с ним."; }
-            if (activeEvent == 4) { doorOpen = true; eventMessage = "ДВЕРЬ ОТКРЫЛАСЬ! Подойдите к двери и нажмите ДЕЙСТВИЕ."; }
+            if (activeEvent == 4) { doorOpen = true; eventMessage = "ДВЕРЬ ОТКРЫЛАСЬ! Подойдите к двери и нажмите ДЕЙСТВИЕ."; SoundManager.playDoorOpen(); }
         }
     }
 
     public void interact() {
         if (activeEvent == 2 && near(-3.45f,1.0f,1.0f,1.25f)) {
-            tvOn = false; finishEvent("Телевизор выключен.");
+            tvOn = false; SoundManager.playSwitch(); finishEvent("Телевизор выключен.");
         } else if (activeEvent == 3 && near(3.82f,1.45f,2.1f,1.15f)) {
-            lightsOn = true; finishEvent("Электричество восстановлено.");
+            lightsOn = true; SoundManager.playSwitch(); finishEvent("Электричество восстановлено.");
         } else if (activeEvent == 4 && near(0f,1.1f,4.7f,1.35f)) {
-            doorOpen = false; finishEvent("Дверь закрыта.");
+            doorOpen = false; SoundManager.playDoorClose(); finishEvent("Дверь закрыта.");
         } else if (activeEvent != 0) {
             eventMessage = "Подойдите ближе к нужному объекту.";
         }
