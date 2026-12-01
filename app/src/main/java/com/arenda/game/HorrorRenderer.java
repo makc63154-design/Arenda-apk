@@ -25,6 +25,9 @@ public class HorrorRenderer implements GLSurfaceView.Renderer {
     private long eventEndsAt = 0;
     private float staticFlicker = 0f;
     private long nextFootstepAt = 0;
+    private boolean monsterActive = false;
+    private float monsterX = 0f, monsterZ = 4.25f;
+    private long scareUntil = 0;
 
     private static final String VERT =
         "uniform mat4 uMVP; attribute vec3 aPosition; void main(){ gl_Position=uMVP*vec4(aPosition,1.0); }";
@@ -102,6 +105,7 @@ public class HorrorRenderer implements GLSurfaceView.Renderer {
             draw(-3.39f,1.05f,1.0f,0.035f,0.64f,0.98f,staticFlicker,staticFlicker,staticFlicker);
         }
         if (doorOpen) draw(0.72f,1.1f,4.65f,1.35f,2.2f,0.08f,0.10f,0.08f,0.07f);
+        if (monsterActive) drawMonster();
     }
 
     private void updateMovement(float dt) {
@@ -134,21 +138,57 @@ public class HorrorRenderer implements GLSurfaceView.Renderer {
     private void updateEvents() {
         long now = System.currentTimeMillis();
         if (activeEvent == 1) {
-            float toX = 0f-px, toZ = -4.8f-pz;
-            float len = (float)Math.sqrt(toX*toX+toZ*toZ);
-            float fx = (float)Math.sin(Math.toRadians(yaw)), fz = (float)-Math.cos(Math.toRadians(yaw));
-            float facing = len > 0 ? (fx*toX+fz*toZ)/len : 1f;
-            if (facing < 0.05f) finishEvent("Вы отвернулись от окна. Тишина.");
-        }
-        if (activeEvent != 0 && now > eventEndsAt) finishEvent("Событие закончилось...");
+            float tx=-px, tz=-4.8f-pz, len=(float)Math.sqrt(tx*tx+tz*tz);
+            float fx=(float)Math.sin(Math.toRadians(yaw)), fz=(float)-Math.cos(Math.toRadians(yaw));
+            float facing=len>0?(fx*tx+fz*tz)/len:1f;
+            if (facing < 0.05f) finishEvent("Вы отвернулись от окна. Опасность миновала.");
+            else if (now >= eventEndsAt) startScare("Вы не отвернулись от окна!");
+        } else if (activeEvent == 3 && now >= eventEndsAt) {
+            startScare("Вы не включили щиток вовремя!");
+        } else if (activeEvent == 4 && now >= eventEndsAt) {
+            activeEvent=6; monsterActive=true; monsterX=0f; monsterZ=4.25f;
+            eventMessage="ДВЕРЬ РАСПАХНУЛАСЬ! НЕЧТО ИДЁТ К ВАМ!";
+            SoundManager.playMonsterSteps();
+        } else if (activeEvent == 6) {
+            float dx=px-monsterX, dz=pz-monsterZ, distance=(float)Math.sqrt(dx*dx+dz*dz);
+            if (distance > 0.95f) {
+                float step=1.35f*0.016f;
+                monsterX += dx/Math.max(distance,0.001f)*step;
+                monsterZ += dz/Math.max(distance,0.001f)*step;
+            } else startScare("ОНО ДОБРАЛОСЬ ДО ВАС!");
+        } else if (activeEvent == 5 && now >= scareUntil) {
+            monsterActive=false; finishEvent("Вы пришли в себя...");
+        } else if (activeEvent == 2 && now >= eventEndsAt) finishEvent("Помехи прекратились.");
+
         if (activeEvent == 0 && now >= nextEventAt) {
-            activeEvent = 1 + random.nextInt(4);
-            eventEndsAt = now + 18000;
-            if (activeEvent == 1) { eventMessage = "СТУК В ОКНО! Отвернитесь от окна."; SoundManager.playKnock(); }
-            if (activeEvent == 2) { eventMessage = "БЕЛЫЙ ШУМ! Выключите телевизор кнопкой ДЕЙСТВИЕ."; SoundManager.playStatic(); }
-            if (activeEvent == 3) { lightsOn = false; eventMessage = "СВЕТ ПОГАС! Найдите щиток и нажмите ДЕЙСТВИЕ рядом с ним."; }
-            if (activeEvent == 4) { doorOpen = true; eventMessage = "ДВЕРЬ ОТКРЫЛАСЬ! Подойдите к двери и нажмите ДЕЙСТВИЕ."; SoundManager.playDoorOpen(); }
+            activeEvent=1+random.nextInt(4);
+            eventEndsAt=now+(activeEvent==2?18000:7000);
+            if(activeEvent==1){eventMessage="СТУК В ОКНО! ОТВЕРНИТЕСЬ ЗА 7 СЕКУНД!";SoundManager.playKnock();}
+            if(activeEvent==2){eventMessage="БЕЛЫЙ ШУМ! Выключите телевизор кнопкой ДЕЙСТВИЕ.";SoundManager.playStatic();}
+            if(activeEvent==3){lightsOn=false;eventMessage="СВЕТ ПОГАС! ВКЛЮЧИТЕ ЩИТОК ЗА 7 СЕКУНД!";}
+            if(activeEvent==4){doorOpen=true;eventMessage="ДВЕРЬ ОТКРЫЛАСЬ! ЗАКРОЙТЕ ЕЁ ЗА 7 СЕКУНД!";SoundManager.playDoorOpen();}
         }
+    }
+
+    private void startScare(String message) {
+        activeEvent=5; scareUntil=System.currentTimeMillis()+1700;
+        monsterActive=true; eventMessage=message+" БЕГИТЕ!";
+        SoundManager.playScare();
+    }
+
+    private void drawMonster() {
+        float mx, mz;
+        if(activeEvent==5){float a=(float)Math.toRadians(yaw);mx=px+(float)Math.sin(a)*0.95f;mz=pz-(float)Math.cos(a)*0.95f;}
+        else {mx=monsterX;mz=monsterZ;}
+        draw(mx,1.0f,mz,0.62f,1.65f,0.34f,0.025f,0.018f,0.022f);
+        draw(mx,2.02f,mz,0.52f,0.55f,0.48f,0.012f,0.008f,0.012f);
+        draw(mx-0.42f,1.12f,mz,0.20f,1.10f,0.22f,0.018f,0.012f,0.016f);
+        draw(mx+0.42f,1.12f,mz,0.20f,1.10f,0.22f,0.018f,0.012f,0.016f);
+        draw(mx-0.18f,0.20f,mz,0.20f,0.55f,0.22f,0.012f,0.010f,0.012f);
+        draw(mx+0.18f,0.20f,mz,0.20f,0.55f,0.22f,0.012f,0.010f,0.012f);
+        if(activeEvent==5){float a=(float)Math.toRadians(yaw);float ex=mx-(float)Math.cos(a)*0.27f;float ez=mz-(float)Math.sin(a)*0.27f;
+            draw(ex-0.12f,2.08f,ez,0.10f,0.07f,0.035f,0.95f,0.92f,0.82f);
+            draw(ex+0.12f,2.08f,ez,0.10f,0.07f,0.035f,0.95f,0.92f,0.82f);}
     }
 
     public void interact() {
